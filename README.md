@@ -2,6 +2,8 @@
 
 API RESTful do sistema **Agendamentos!**, responsável pela autenticação de clientes e profissionais, gerenciamento de catálogo de serviços, janelas de disponibilidade, cálculo de horários livres sem conflito e ciclo de vida completo dos agendamentos.
 
+> 🔗 **Repositório da Interface Web (Front-End):** [github.com/carvpablo/Sistema-agendamento-frontend](https://github.com/carvpablo/Sistema-agendamento-frontend)
+
 ---
 
 ## Sumário
@@ -37,7 +39,6 @@ API RESTful do sistema **Agendamentos!**, responsável pela autenticação de cl
 ## Arquitetura e Estrutura de Pastas
 
 ```text
-back-end/
 ├── controllers/              # Controladores com a lógica de cada domínio
 │   ├── appointmentController.ts
 │   ├── authController.ts
@@ -113,7 +114,7 @@ O banco PostgreSQL é gerenciado pelo Prisma (`prisma/schema.prisma`) e possui c
 
 ## Configuração e Variáveis de Ambiente
 
-Crie um arquivo `.env` na pasta `back-end/` com as seguintes variáveis:
+Crie um arquivo `.env` na raiz do projeto com as seguintes variáveis:
 
 ```env
 # URL de conexão com o banco de dados PostgreSQL
@@ -137,7 +138,6 @@ CORS_ORIGIN="http://localhost:3001"
 
 1. **Instale as dependências:**
    ```bash
-   cd back-end
    npm install
    ```
 
@@ -162,7 +162,6 @@ CORS_ORIGIN="http://localhost:3001"
 ### Execução com Docker
 
 ```bash
-cd back-end
 docker build -t agendamentos-backend .
 docker run -p 3000:3000 --env-file .env agendamentos-backend
 ```
