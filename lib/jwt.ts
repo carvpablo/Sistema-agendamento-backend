@@ -11,7 +11,7 @@ export default function generateToken(userId: string) {
   }
 
   const options: SignOptions = {
-    expiresIn: "1h",
+    expiresIn: "7d",
     issuer: "minha-api",
     audience: "meu-front",
     subject: userId,
