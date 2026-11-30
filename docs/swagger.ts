@@ -71,6 +71,11 @@ export const swaggerDocument = {
         required: ["name", "durationMinutes", "price"],
         properties: {
           name: { type: "string", example: "Corte de Cabelo" },
+          description: {
+            type: "string",
+            maxLength: 500,
+            example: "Corte na máquina e tesoura com acabamento.",
+          },
           durationMinutes: { type: "integer", example: 30 },
           price: { type: "number", example: 50.0 },
         },
@@ -79,8 +84,16 @@ export const swaggerDocument = {
         type: "object",
         required: ["startAt", "endAt"],
         properties: {
-          startAt: { type: "string", format: "date-time", example: "2026-10-25T09:00:00.000Z" },
-          endAt: { type: "string", format: "date-time", example: "2026-10-25T18:00:00.000Z" },
+          startAt: {
+            type: "string",
+            format: "date-time",
+            example: "2026-12-01T12:00:00.000Z",
+          },
+          endAt: {
+            type: "string",
+            format: "date-time",
+            example: "2026-12-01T21:00:00.000Z",
+          },
         },
       },
       AppointmentInput: {
@@ -90,7 +103,11 @@ export const swaggerDocument = {
           clientId: { type: "string", format: "uuid" },
           professionalId: { type: "string", format: "uuid" },
           serviceId: { type: "string", format: "uuid" },
-          startAt: { type: "string", format: "date-time", example: "2026-10-25T10:00:00.000Z" },
+          startAt: {
+            type: "string",
+            format: "date-time",
+            example: "2026-12-01T13:00:00.000Z",
+          },
         },
       },
       UpdateAppointmentStatus: {
@@ -110,12 +127,20 @@ export const swaggerDocument = {
         description: "Cria um novo cliente, gera o JWT e salva o cookie.",
         requestBody: {
           required: true,
-          content: { "application/json": { schema: { $ref: "#/components/schemas/UserInput" } } },
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/UserInput" },
+            },
+          },
         },
         responses: {
           201: {
             description: "Cadastrado com sucesso",
-            content: { "application/json": { schema: { $ref: "#/components/schemas/AuthResponse" } } },
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/AuthResponse" },
+              },
+            },
           },
           400: { description: "Entrada inválida" },
           409: { description: "Email já cadastrado" },
@@ -128,12 +153,20 @@ export const swaggerDocument = {
         summary: "Login de Cliente",
         requestBody: {
           required: true,
-          content: { "application/json": { schema: { $ref: "#/components/schemas/LoginInput" } } },
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/LoginInput" },
+            },
+          },
         },
         responses: {
           200: {
             description: "Logado com sucesso",
-            content: { "application/json": { schema: { $ref: "#/components/schemas/AuthResponse" } } },
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/AuthResponse" },
+              },
+            },
           },
           401: { description: "Credenciais inválidas" },
         },
@@ -145,12 +178,20 @@ export const swaggerDocument = {
         summary: "Cadastro de Profissional",
         requestBody: {
           required: true,
-          content: { "application/json": { schema: { $ref: "#/components/schemas/UserInput" } } },
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/UserInput" },
+            },
+          },
         },
         responses: {
           201: {
             description: "Cadastrado com sucesso",
-            content: { "application/json": { schema: { $ref: "#/components/schemas/AuthResponse" } } },
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/AuthResponse" },
+              },
+            },
           },
           400: { description: "Entrada inválida" },
           409: { description: "Email já cadastrado" },
@@ -163,12 +204,20 @@ export const swaggerDocument = {
         summary: "Login de Profissional",
         requestBody: {
           required: true,
-          content: { "application/json": { schema: { $ref: "#/components/schemas/LoginInput" } } },
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/LoginInput" },
+            },
+          },
         },
         responses: {
           200: {
             description: "Logado com sucesso",
-            content: { "application/json": { schema: { $ref: "#/components/schemas/AuthResponse" } } },
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/AuthResponse" },
+              },
+            },
           },
           401: { description: "Credenciais inválidas" },
         },
@@ -189,7 +238,14 @@ export const swaggerDocument = {
         tags: ["Clientes"],
         summary: "Buscar cliente por ID",
         security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
         responses: {
           200: { description: "Cliente encontrado" },
           404: { description: "Cliente não encontrado" },
@@ -199,14 +255,24 @@ export const swaggerDocument = {
         tags: ["Clientes"],
         summary: "Atualizar cliente por ID",
         security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
         requestBody: {
           required: true,
           content: {
             "application/json": {
               schema: {
                 type: "object",
-                properties: { name: { type: "string" }, email: { type: "string" } },
+                properties: {
+                  name: { type: "string" },
+                  email: { type: "string", format: "email" },
+                },
               },
             },
           },
@@ -220,10 +286,39 @@ export const swaggerDocument = {
         tags: ["Clientes"],
         summary: "Deletar cliente por ID",
         security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
         responses: {
           200: { description: "Deletado com sucesso" },
           404: { description: "Cliente não encontrado" },
+        },
+      },
+    },
+    "/clients/{id}/appointments": {
+      get: {
+        tags: ["Clientes"],
+        summary: "Listar agendamentos do cliente",
+        description:
+          "Retorna todos os agendamentos do cliente informado, incluindo serviço e profissional.",
+        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Lista de agendamentos do cliente" },
+          400: { description: "ID inválido" },
+          403: { description: "Não autorizado a acessar os agendamentos deste cliente" },
         },
       },
     },
@@ -231,8 +326,14 @@ export const swaggerDocument = {
       get: {
         tags: ["Profissionais"],
         summary: "Buscar profissional por ID",
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
         responses: {
           200: { description: "Profissional encontrado" },
           404: { description: "Profissional não encontrado" },
@@ -242,13 +343,23 @@ export const swaggerDocument = {
         tags: ["Profissionais"],
         summary: "Atualizar perfil profissional",
         security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
         requestBody: {
           content: {
             "application/json": {
               schema: {
                 type: "object",
-                properties: { name: { type: "string" }, email: { type: "string" } },
+                properties: {
+                  name: { type: "string" },
+                  email: { type: "string", format: "email" },
+                },
               },
             },
           },
@@ -262,9 +373,86 @@ export const swaggerDocument = {
         tags: ["Profissionais"],
         summary: "Deletar perfil profissional",
         security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
         responses: {
           200: { description: "Deletado com sucesso" },
+        },
+      },
+    },
+    "/professionals/{id}/services": {
+      get: {
+        tags: ["Profissionais"],
+        summary: "Listar serviços oferecidos pelo profissional",
+        description:
+          "Rota pública que retorna todos os serviços vinculados ao profissional informado.",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Lista de serviços do profissional" },
+          400: { description: "ID inválido" },
+          404: { description: "Profissional não encontrado" },
+        },
+      },
+    },
+    "/professionals/{id}/availability": {
+      get: {
+        tags: ["Profissionais"],
+        summary: "Listar disponibilidades futuras do profissional",
+        description:
+          "Retorna as janelas de disponibilidade futuras (startAt > agora) cadastradas pelo profissional, ordenadas por data crescente.",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Lista de janelas de disponibilidade" },
+          400: { description: "ID inválido" },
+        },
+      },
+    },
+    "/professionals/{id}/available-slots": {
+      get: {
+        tags: ["Profissionais"],
+        summary: "Listar slots de horários livres para um serviço",
+        description:
+          "Rota pública que divide as janelas de disponibilidade do profissional em blocos compatíveis com a duração do serviço informado, removendo horários em conflito com agendamentos SCHEDULED.",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            description: "ID do profissional",
+            schema: { type: "string", format: "uuid" },
+          },
+          {
+            name: "serviceId",
+            in: "query",
+            required: true,
+            description: "ID do serviço para cálculo da duração dos blocos",
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Lista de slots livres ({ startAt, endAt })" },
+          400: { description: "professionalId ou serviceId inválido" },
+          404: { description: "Serviço não encontrado" },
         },
       },
     },
@@ -272,38 +460,45 @@ export const swaggerDocument = {
       post: {
         tags: ["Profissionais"],
         summary: "Cadastrar horário de disponibilidade",
+        description:
+          "Cria uma janela futura de atendimento para o profissional autenticado, validando contra datas passadas e sobreposição de horários.",
         security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-        requestBody: {
-          required: true,
-          content: { "application/json": { schema: { $ref: "#/components/schemas/AvailabilityInput" } } },
-        },
-        responses: {
-          201: { description: "Disponibilidade criada" },
-          400: { description: "Horário inválido" },
-        },
-      },
-    },
-    "/professionals/{id}/services": {
-      post: {
-        tags: ["Profissionais"],
-        summary: "Vincular serviço ao profissional",
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
         requestBody: {
           required: true,
           content: {
             "application/json": {
-              schema: {
-                type: "object",
-                required: ["serviceId"],
-                properties: { serviceId: { type: "string", format: "uuid" } },
-              },
+              schema: { $ref: "#/components/schemas/AvailabilityInput" },
             },
           },
         },
         responses: {
-          201: { description: "Serviço associado ao profissional" },
-          404: { description: "Serviço ou profissional não encontrado" },
+          201: { description: "Disponibilidade criada" },
+          400: { description: "Horário inválido ou no passado" },
+          409: { description: "Conflito/sobreposição com disponibilidade existente" },
+        },
+      },
+    },
+    "/professionals/availability/{id}": {
+      delete: {
+        tags: ["Profissionais"],
+        summary: "Remover janela de disponibilidade",
+        description:
+          "Exclui uma janela de disponibilidade pertencente ao profissional autenticado.",
+        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            description: "ID da disponibilidade",
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Disponibilidade removida com sucesso" },
+          400: { description: "ID inválido" },
+          403: { description: "Não autorizado a remover esta disponibilidade" },
+          404: { description: "Disponibilidade não encontrada" },
         },
       },
     },
@@ -312,9 +507,17 @@ export const swaggerDocument = {
         tags: ["Profissionais"],
         summary: "Listar agendamentos do profissional",
         security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
         responses: {
           200: { description: "Lista de agendamentos" },
+          403: { description: "Não autorizado" },
         },
       },
     },
@@ -322,6 +525,8 @@ export const swaggerDocument = {
       get: {
         tags: ["Serviços"],
         summary: "Listar todos os serviços",
+        description:
+          "Lista todos os serviços ativos que possuem ao menos um profissional vinculado.",
         responses: {
           200: { description: "Lista de serviços disponíveis" },
         },
@@ -332,7 +537,11 @@ export const swaggerDocument = {
         security: [{ bearerAuth: [] }, { cookieAuth: [] }],
         requestBody: {
           required: true,
-          content: { "application/json": { schema: { $ref: "#/components/schemas/ServiceInput" } } },
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/ServiceInput" },
+            },
+          },
         },
         responses: {
           201: { description: "Serviço criado e vinculado ao profissional" },
@@ -344,9 +553,17 @@ export const swaggerDocument = {
       get: {
         tags: ["Serviços"],
         summary: "Buscar serviço por ID",
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
         responses: {
           200: { description: "Serviço encontrado" },
+          400: { description: "ID inválido" },
           404: { description: "Serviço não encontrado" },
         },
       },
@@ -354,7 +571,14 @@ export const swaggerDocument = {
         tags: ["Serviços"],
         summary: "Atualizar serviço",
         security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
         requestBody: {
           content: {
             "application/json": {
@@ -362,6 +586,7 @@ export const swaggerDocument = {
                 type: "object",
                 properties: {
                   name: { type: "string" },
+                  description: { type: "string", maxLength: 500 },
                   durationMinutes: { type: "integer" },
                   price: { type: "number" },
                 },
@@ -371,14 +596,22 @@ export const swaggerDocument = {
         },
         responses: {
           200: { description: "Serviço atualizado" },
-          403: { description: "Não autorizado a atualizar esse serviço" },
+          401: { description: "Não autorizado a atualizar esse serviço" },
+          404: { description: "Serviço não encontrado" },
         },
       },
       delete: {
         tags: ["Serviços"],
         summary: "Deletar serviço",
         security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
         responses: {
           200: { description: "Serviço deletado" },
           403: { description: "Não autorizado" },
@@ -400,11 +633,18 @@ export const swaggerDocument = {
         security: [{ bearerAuth: [] }, { cookieAuth: [] }],
         requestBody: {
           required: true,
-          content: { "application/json": { schema: { $ref: "#/components/schemas/AppointmentInput" } } },
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/AppointmentInput" },
+            },
+          },
         },
         responses: {
           201: { description: "Agendamento criado com sucesso" },
-          400: { description: "Horário inválido ou profissional não atende este serviço" },
+          400: {
+            description:
+              "Horário inválido ou profissional não atende este serviço",
+          },
           409: { description: "Conflito de horário com outro agendamento" },
         },
       },
@@ -414,7 +654,14 @@ export const swaggerDocument = {
         tags: ["Agendamentos"],
         summary: "Buscar agendamento por ID",
         security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
         responses: {
           200: { description: "Detalhes do agendamento" },
           403: { description: "Não autorizado a acessar este agendamento" },
@@ -423,16 +670,51 @@ export const swaggerDocument = {
       },
       patch: {
         tags: ["Agendamentos"],
-        summary: "Atualizar status do agendamento (Apenas profissional responsável)",
+        summary:
+          "Atualizar status do agendamento (Apenas profissional responsável)",
         security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
         requestBody: {
           required: true,
-          content: { "application/json": { schema: { $ref: "#/components/schemas/UpdateAppointmentStatus" } } },
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/UpdateAppointmentStatus" },
+            },
+          },
         },
         responses: {
           200: { description: "Status alterado com sucesso" },
           403: { description: "Não autorizado a alterar este agendamento" },
+        },
+      },
+    },
+    "/appointments/{id}/cancel": {
+      patch: {
+        tags: ["Agendamentos"],
+        summary: "Cancelar agendamento (Cliente)",
+        description:
+          "Cancela um agendamento com status SCHEDULED pertencente ao cliente autenticado, respeitando a antecedência mínima de 24 horas antes do início.",
+        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Agendamento cancelado com sucesso" },
+          400: { description: "Prazo mínimo de 24h excedido ou status inválido" },
+          403: { description: "Não autorizado a cancelar este agendamento" },
+          404: { description: "Agendamento não encontrado" },
         },
       },
     },
