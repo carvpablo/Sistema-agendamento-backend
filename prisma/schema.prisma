@@ -60,6 +60,8 @@ model Availability {
   professional   Professional @relation(fields: [professionalId], references: [id])
   startAt        DateTime
   endAt          DateTime
+
+  @@index([professionalId, endAt])
 }
 
 model Appointment {

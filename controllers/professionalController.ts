@@ -180,7 +180,7 @@ export const getProfessionalAvailability = async (
     const availabilities = await prisma.availability.findMany({
       where: {
         professionalId: id,
-        startAt: {
+        endAt: {
           gt: now,
         },
       },
@@ -220,8 +220,16 @@ export const getProfessionalAvailableSlots = async (
       return res.status(404).json({ error: "Service not found" });
     }
 
+    const now = new Date();
+    const nowMs = now.getTime();
+
     const availabilities = await prisma.availability.findMany({
-      where: { professionalId },
+      where: {
+        professionalId,
+        endAt: {
+          gt: now,
+        },
+      },
       orderBy: { startAt: "asc" },
     });
 
@@ -229,6 +237,9 @@ export const getProfessionalAvailableSlots = async (
       where: {
         professionalId,
         status: "SCHEDULED",
+        endAt: {
+          gt: now,
+        },
       },
       select: {
         startAt: true,
@@ -244,19 +255,21 @@ export const getProfessionalAvailableSlots = async (
       const windowEnd = availability.endAt.getTime();
 
       while (cursor + durationMs <= windowEnd) {
-        const slotStart = new Date(cursor);
-        const slotEnd = new Date(cursor + durationMs);
+        if (cursor > nowMs) {
+          const slotStart = new Date(cursor);
+          const slotEnd = new Date(cursor + durationMs);
 
-        const hasCollision = scheduledAppointments.some(
-          (appt) => appt.startAt < slotEnd && appt.endAt > slotStart,
-        );
+          const hasCollision = scheduledAppointments.some(
+            (appt) => appt.startAt < slotEnd && appt.endAt > slotStart,
+          );
 
-        if (!hasCollision) {
-          const isoStart = slotStart.toISOString();
-          slotsMap.set(isoStart, {
-            startAt: isoStart,
-            endAt: slotEnd.toISOString(),
-          });
+          if (!hasCollision) {
+            const isoStart = slotStart.toISOString();
+            slotsMap.set(isoStart, {
+              startAt: isoStart,
+              endAt: slotEnd.toISOString(),
+            });
+          }
         }
 
         cursor += durationMs;
