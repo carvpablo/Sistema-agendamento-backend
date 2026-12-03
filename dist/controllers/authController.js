@@ -33,7 +33,7 @@ const signIn = async (req, res) => {
         res.cookie("jwt_token", token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
             maxAge: 1000 * 60 * 60,
             path: "/",
         });
@@ -75,7 +75,7 @@ const logIn = async (req, res) => {
         res.cookie("jwt_token", token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
             maxAge: 1000 * 60 * 60,
             path: "/",
         });
@@ -99,7 +99,7 @@ const logOut = async (req, res) => {
         res.clearCookie("jwt_token", {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
             path: "/",
         });
         return res.status(200).json({ success: "User logged out successfully" });
@@ -134,7 +134,7 @@ const signInProfessional = async (req, res) => {
         res.cookie("jwt_token", token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
             maxAge: 1000 * 60 * 60,
             path: "/",
         });
@@ -176,7 +176,7 @@ const logInProfessional = async (req, res) => {
         res.cookie("jwt_token", token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
             maxAge: 1000 * 60 * 60,
             path: "/",
         });
@@ -200,7 +200,7 @@ const logOutProfessional = async (req, res) => {
         res.clearCookie("jwt_token", {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
             path: "/",
         });
         return res

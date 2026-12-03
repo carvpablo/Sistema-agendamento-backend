@@ -14,7 +14,7 @@ function generateToken(userId) {
         throw new Error("A variável de ambiente JWT_SECRET não está definida.");
     }
     const options = {
-        expiresIn: "1h",
+        expiresIn: "7d",
         issuer: "minha-api",
         audience: "meu-front",
         subject: userId,

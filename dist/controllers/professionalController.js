@@ -153,7 +153,7 @@ const getProfessionalAvailability = async (req, res) => {
         const availabilities = await prisma_1.default.availability.findMany({
             where: {
                 professionalId: id,
-                startAt: {
+                endAt: {
                     gt: now,
                 },
             },
@@ -185,14 +185,24 @@ const getProfessionalAvailableSlots = async (req, res) => {
         if (!service) {
             return res.status(404).json({ error: "Service not found" });
         }
+        const now = new Date();
+        const nowMs = now.getTime();
         const availabilities = await prisma_1.default.availability.findMany({
-            where: { professionalId },
+            where: {
+                professionalId,
+                endAt: {
+                    gt: now,
+                },
+            },
             orderBy: { startAt: "asc" },
         });
         const scheduledAppointments = await prisma_1.default.appointment.findMany({
             where: {
                 professionalId,
                 status: "SCHEDULED",
+                endAt: {
+                    gt: now,
+                },
             },
             select: {
                 startAt: true,
@@ -205,15 +215,17 @@ const getProfessionalAvailableSlots = async (req, res) => {
             let cursor = availability.startAt.getTime();
             const windowEnd = availability.endAt.getTime();
             while (cursor + durationMs <= windowEnd) {
-                const slotStart = new Date(cursor);
-                const slotEnd = new Date(cursor + durationMs);
-                const hasCollision = scheduledAppointments.some((appt) => appt.startAt < slotEnd && appt.endAt > slotStart);
-                if (!hasCollision) {
-                    const isoStart = slotStart.toISOString();
-                    slotsMap.set(isoStart, {
-                        startAt: isoStart,
-                        endAt: slotEnd.toISOString(),
-                    });
+                if (cursor > nowMs) {
+                    const slotStart = new Date(cursor);
+                    const slotEnd = new Date(cursor + durationMs);
+                    const hasCollision = scheduledAppointments.some((appt) => appt.startAt < slotEnd && appt.endAt > slotStart);
+                    if (!hasCollision) {
+                        const isoStart = slotStart.toISOString();
+                        slotsMap.set(isoStart, {
+                            startAt: isoStart,
+                            endAt: slotEnd.toISOString(),
+                        });
+                    }
                 }
                 cursor += durationMs;
             }

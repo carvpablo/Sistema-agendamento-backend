@@ -9,6 +9,7 @@ import professionalRoutes from "./routes/professionalsRoutes";
 import servicesRoutes from "./routes/servicesRoutes";
 import appointmentRoutes from "./routes/appointmentRoutes";
 import authRoutes from "./routes/authRoutes";
+import liveKitRoutes from "./routes/liveKitRoutes";
 import validateToken from "./middleware/validateToken";
 
 const app = express();
@@ -44,6 +45,8 @@ app.use("/services", servicesRoutes);
 app.use("/appointments", validateToken, appointmentRoutes);
 
 app.use("/auth", authRoutes);
+
+app.use("/livekit/token", validateToken, liveKitRoutes);
 
 if (process.env.NODE_ENV !== "test") {
   app.listen(port, () => {

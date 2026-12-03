@@ -100,6 +100,11 @@ exports.updateService = updateService;
 const getService = async (req, res) => {
     try {
         const data = await prisma_1.default.service.findMany({
+            where: {
+                professionalServices: {
+                    some: {},
+                },
+            },
             include: {
                 professionalServices: {
                     include: {
