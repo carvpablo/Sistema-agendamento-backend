@@ -1,6 +1,6 @@
 # Agendamentos! — Back-End API
 
-API RESTful do sistema **Agendamentos!**, responsável pela autenticação de clientes e profissionais, gerenciamento de catálogo de serviços, janelas de disponibilidade, cálculo de horários livres sem conflito e ciclo de vida completo dos agendamentos.
+API RESTful do sistema **Agendamentos!**, responsável pela autenticação de clientes e profissionais, gerenciamento de catálogo de serviços, janelas de disponibilidade, cálculo de horários livres sem conflito, prevenção de *double booking* em nível de banco de dados, geração de tokens **LiveKit** para o assistente de voz em tempo real e ciclo de vida completo dos agendamentos.
 
 > 🔗 **Repositório da Interface Web (Front-End):** [github.com/carvpablo/Sistema-agendamento-frontend](https://github.com/carvpablo/Sistema-agendamento-frontend)
 
@@ -28,10 +28,12 @@ API RESTful do sistema **Agendamentos!**, responsável pela autenticação de cl
 | :--- | :--- |
 | **Runtime & Linguagem** | Node.js 22+ · TypeScript |
 | **Framework Web** | Express 5 |
-| **ORM & Banco de Dados** | Prisma ORM 6 · PostgreSQL |
+| **ORM & Banco de Dados** | Prisma ORM 6 · PostgreSQL (`btree_gist` + `EXCLUDE USING GIST`) |
 | **Validação de Dados** | Zod |
 | **Autenticação & Segurança** | JSON Web Token (`jsonwebtoken`) via Cookie `HttpOnly` / Header `Authorization` · `bcrypt` |
+| **Voz em Tempo Real** | LiveKit Server SDK (`livekit-server-sdk`) |
 | **Documentação da API** | Swagger UI (`swagger-ui-express`) |
+| **CI/CD & Deploy** | Docker (multi-stage) · GitHub Actions · GitHub Container Registry (`ghcr.io`) · AWS EC2 |
 | **Testes Automatizados** | Vitest · Supertest |
 
 ---
@@ -39,10 +41,13 @@ API RESTful do sistema **Agendamentos!**, responsável pela autenticação de cl
 ## Arquitetura e Estrutura de Pastas
 
 ```text
+├── .github/workflows/
+│   └── deploy.yml            # Pipeline CI/CD (Build GHCR + Deploy automático na AWS EC2)
 ├── controllers/              # Controladores com a lógica de cada domínio
 │   ├── appointmentController.ts
 │   ├── authController.ts
 │   ├── clientController.ts
+│   ├── livekitController.ts  # Geração de token e sala para o Assistente de Voz (LiveKit)
 │   ├── professionalController.ts
 │   └── serviceController.ts
 ├── docs/
@@ -54,12 +59,14 @@ API RESTful do sistema **Agendamentos!**, responsável pela autenticação de cl
 │   ├── validateProfessional.ts # Garante que o usuário autenticado é um Profissional
 │   └── validateToken.ts        # Valida JWT via cookie (jwt_token) ou Bearer token
 ├── prisma/
-│   ├── migrations/           # Histórico de migrações SQL do PostgreSQL
-│   └── schema.prisma         # Modelos e relacionamentos do banco de dados
+│   ├── migrations/           # Histórico de migrações SQL (inclui constraint EXCLUDE USING GIST)
+│   ├── schema.prisma         # Modelos, índices e relacionamentos do banco de dados
+│   └── seed.ts               # Script idempotente para popular profissionais, serviços e horários
 ├── routes/                   # Definição de rotas Express por recurso
 │   ├── appointmentRoutes.ts
 │   ├── authRoutes.ts
 │   ├── clientsRoutes.ts
+│   ├── liveKitRoutes.ts
 │   ├── professionalsRoutes.ts
 │   └── servicesRoutes.ts
 ├── schemas/                  # Schemas de validação Zod
@@ -68,7 +75,7 @@ API RESTful do sistema **Agendamentos!**, responsável pela autenticação de cl
 │   ├── clientSchema.ts
 │   ├── professionalSchema.ts
 │   └── serviceSchema.ts
-├── tests/                    # Testes de integração (Vitest + Supertest)
+├── tests/                    # Testes de integração e concorrência (Vitest + Supertest)
 │   ├── appointment.test.ts
 │   ├── auth.test.ts
 │   ├── client.test.ts
@@ -89,8 +96,8 @@ O banco PostgreSQL é gerenciado pelo Prisma (`prisma/schema.prisma`) e possui c
 - **`Professional`**: Prestadores de serviço (`id`, `name`, `email`, `password`).
 - **`Service`**: Serviços ofertados na plataforma (`id`, `name`, `description`, `durationMinutes`, `price`).
 - **`ProfessionalService`**: Tabela associativa (`@@unique([serviceId, professionalId])`) que vincula profissionais aos serviços que eles executam.
-- **`Availability`**: Janelas de atendimento abertas pelo profissional (`id`, `professionalId`, `startAt`, `endAt`).
-- **`Appointment`**: Agendamentos realizados (`id`, `clientId`, `professionalId`, `serviceId`, `servicePrice`, `startAt`, `endAt`, `status`: `SCHEDULED` | `COMPLETED` | `CANCELLED`).
+- **`Availability`**: Janelas de atendimento abertas pelo profissional (`id`, `professionalId`, `startAt`, `endAt`), com índice composto `@@index([professionalId, endAt])` para consultas rápidas de janelas futuras.
+- **`Appointment`**: Agendamentos realizados (`id`, `clientId`, `professionalId`, `serviceId`, `servicePrice`, `startAt`, `endAt`, `status`: `SCHEDULED` | `COMPLETED` | `CANCELLED`), protegido pela constraint PostgreSQL **`prevent_double_booking`** (`EXCLUDE USING GIST`).
 
 ---
 
@@ -104,11 +111,23 @@ O banco PostgreSQL é gerenciado pelo Prisma (`prisma/schema.prisma`) e possui c
    - O sistema bloqueia o cadastro de janelas de disponibilidade que se sobreponham a outra janela já existente do mesmo profissional.
 3. **Cálculo inteligente de slots disponíveis (`GET /professionals/:id/available-slots`):**
    - Divide cada janela de `Availability` do profissional em blocos compatíveis com a duração do serviço (`durationMinutes`), filtrando automaticamente horários que conflitem com agendamentos ativos (`SCHEDULED`).
-4. **Prevenção de conflitos de agendamento (`POST /appointments`):**
-   - Verifica se o profissional executa o serviço, se o horário solicitado está integralmente contido dentro de uma janela de disponibilidade do profissional e se não há colisão com outro agendamento `SCHEDULED`.
+4. **Prevenção de *Double Booking* contra *Race Conditions* (`POST /appointments`):**
+   - Além da validação na camada da aplicação (verifica se o profissional executa o serviço, se o horário cabe na disponibilidade e se não há colisão), o banco de dados impõe uma **constraint de exclusão no PostgreSQL (`prevent_double_booking`)** usando `btree_gist` e `EXCLUDE USING GIST`:
+     ```sql
+     ALTER TABLE "Appointment"
+     ADD CONSTRAINT prevent_double_booking
+     EXCLUDE USING GIST (
+       "professionalId" WITH =,
+       tsrange("startAt", "endAt", '[)') WITH &&
+     )
+     WHERE ("status" = 'SCHEDULED');
+     ```
+   - Isso garante atomicidade real no banco: mesmo que dois clientes enviem requisições no **exato mesmo milissegundo** para o mesmo profissional e horários sobrepostos, apenas **1** agendamento é confirmado (`201 Created`) e qualquer colisão concorrente é rejeitada pelo PostgreSQL (`23P01`) e convertida em `409 Conflict` pelo controller.
    - Congela o preço do serviço no momento da reserva no campo `servicePrice`.
 5. **Política de cancelamento com antecedência mínima de 24 horas (`PATCH /appointments/:id/cancel`):**
    - Apenas agendamentos com status `SCHEDULED` e com mais de **24 horas de antecedência** em relação ao `startAt` podem ser cancelados pelo cliente.
+6. **Acesso seguro ao Assistente de Voz via LiveKit (`POST /livekit/token`):**
+   - Apenas usuários autenticados podem gerar um token efêmero de acesso (TTL de `15m`) para uma sala isolada (`booking-<uuid>`) com permissões de publicação/assinatura de áudio e dados.
 
 ---
 
@@ -121,13 +140,18 @@ Crie um arquivo `.env` na raiz do projeto com as seguintes variáveis:
 DATABASE_URL="postgresql://usuario:senha@localhost:5432/sistema_agendamento?schema=public"
 
 # Chave secreta para assinatura e verificação dos tokens JWT
-SECRET="sua_chave_secreta_jwt_aqui"
+JWT_SECRET="sua_chave_secreta_jwt_aqui"
 
 # Porta do servidor Express (padrão: 3000)
 PORT=3000
 
 # Origens permitidas no CORS (separadas por vírgula se houver mais de uma)
 CORS_ORIGIN="http://localhost:3001"
+
+# Credenciais do LiveKit (para o endpoint do Assistente de Voz)
+LIVEKIT_API_KEY="sua_livekit_api_key"
+LIVEKIT_API_SECRET="sua_livekit_api_secret"
+LIVEKIT_URL="wss://seu-projeto.livekit.cloud"
 ```
 
 ---
@@ -141,10 +165,11 @@ CORS_ORIGIN="http://localhost:3001"
    npm install
    ```
 
-2. **Execute as migrações do banco e gere o Prisma Client:**
+2. **Execute as migrações do banco, gere o Prisma Client e (opcionalmente) popule dados iniciais:**
    ```bash
    npx prisma migrate dev
    npx prisma generate
+   npm run seed
    ```
 
 3. **Inicie o servidor em modo de desenvolvimento (com hot-reload via `tsx`):**
@@ -229,15 +254,24 @@ http://localhost:3000/api-docs
 | :--- | :--- | :--- | :--- |
 | `GET` | `/appointments` | Autenticado | Lista agendamentos do usuário autenticado |
 | `GET` | `/appointments/:id` | Autenticado | Consulta detalhes de um agendamento específico |
-| `POST` | `/appointments` | Cliente | Cria um novo agendamento validando disponibilidade e conflitos |
+| `POST` | `/appointments` | Cliente | Cria um novo agendamento validando disponibilidade, conflitos e constraint `prevent_double_booking` |
 | `PATCH` | `/appointments/:id/cancel` | Cliente (Dono) | Cancela um agendamento (`> 24h` antes do início) |
 | `PATCH` | `/appointments/:id` | Profissional | Atualiza o status de um agendamento (`SCHEDULED`, `COMPLETED`, `CANCELLED`) |
+
+### Assistente de Voz — LiveKit (`/livekit`)
+
+| Método | Rota | Acesso | Descrição |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/livekit/token` | Autenticado | Gera um token JWT temporário (`15m`) do LiveKit e cria uma sala exclusiva (`booking-<uuid>`), retornando `{ token, serverUrl, roomName }` |
 
 ---
 
 ## Testes Automatizados
 
-O back-end conta com testes de integração ponta a ponta utilizando **Vitest** e **Supertest** cobrindo autenticação, clientes, profissionais, serviços e agendamentos.
+O back-end conta com testes de integração ponta a ponta utilizando **Vitest** e **Supertest** cobrindo autenticação, clientes, profissionais, serviços, agendamentos e **cenários de concorrência (*race conditions*)**:
+
+- Disparo simultâneo de múltiplas requisições `POST /appointments` via `Promise.all` para o mesmo profissional e horário, garantindo que exatamente 1 reserva é criada (`201`) e as demais recebem `409 Conflict`.
+- Teste direto da constraint `prevent_double_booking` no PostgreSQL contra sobreposições parciais de horário.
 
 ```bash
 # Executar toda a suíte de testes uma vez
