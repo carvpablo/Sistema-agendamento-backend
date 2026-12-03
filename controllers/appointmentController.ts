@@ -119,7 +119,16 @@ export const createAppointment = async (req: Request, res: Response) => {
     });
 
     return res.status(201).json(data);
-  } catch {
+  } catch (err: any) {
+    const message = err instanceof Error ? err.message : "";
+    if (
+      message.includes("prevent_double_booking") ||
+      message.includes("23P01")
+    ) {
+      return res.status(409).json({
+        error: "Appointment time collides with an existing appointment",
+      });
+    }
     return res.status(500).json({ error: "Failed to create appointment" });
   }
 };
@@ -164,7 +173,10 @@ export const updateAppointmentStatus = async (req: Request, res: Response) => {
       const now = new Date();
       const twentyFourHoursInMs = 24 * 60 * 60 * 1000;
 
-      if (appointment.startAt.getTime() - now.getTime() <= twentyFourHoursInMs) {
+      if (
+        appointment.startAt.getTime() - now.getTime() <=
+        twentyFourHoursInMs
+      ) {
         return res.status(400).json({
           error:
             "Appointments can only be cancelled with more than 24 hours in advance",

@@ -201,6 +201,87 @@ describe("Appointment Controller Endpoints", () => {
       expect(response.status).toBe(400);
       expect(response.body).toHaveProperty("error", "Invalid appointment hour");
     });
+
+    it("deve impedir double booking em requisições concorrentes (race condition)", async () => {
+      const payload = {
+        serviceId,
+        professionalId,
+        clientId,
+        startAt: futureStartAt.toISOString(),
+      };
+
+      // Dispara 5 requisições simultâneas para o mesmo profissional e mesmo horário
+      const responses = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          request(app)
+            .post("/appointments")
+            .set("Authorization", `Bearer ${clientToken}`)
+            .send(payload),
+        ),
+      );
+
+      const statuses = responses.map((r) => r.status);
+      const createdCount = statuses.filter((s) => s === 201).length;
+      const conflictCount = statuses.filter((s) => s === 409).length;
+
+      expect(createdCount).toBe(1);
+      expect(conflictCount).toBe(4);
+
+      // Garante que apenas 1 agendamento SCHEDULED foi salvo no banco
+      const savedAppointments = await prisma.appointment.findMany({
+        where: {
+          professionalId,
+          status: "SCHEDULED",
+          startAt: futureStartAt,
+        },
+      });
+      expect(savedAppointments).toHaveLength(1);
+    });
+
+    it("deve bloquear sobreposição diretamente no PostgreSQL via constraint prevent_double_booking", async () => {
+      const start1 = new Date(futureStartAt);
+      const end1 = new Date(start1.getTime() + 30 * 60 * 1000); // 11:00 - 11:30
+
+      const start2 = new Date(start1.getTime() + 15 * 60 * 1000); // 11:15 - 11:45 (sobreposição parcial)
+      const end2 = new Date(start2.getTime() + 30 * 60 * 1000);
+
+      // Insere diretamente via Prisma (ignorando a checagem do controller) para testar a constraint do banco
+      const results = await Promise.allSettled([
+        prisma.appointment.create({
+          data: {
+            clientId,
+            professionalId,
+            serviceId,
+            servicePrice: 60,
+            startAt: start1,
+            endAt: end1,
+            status: "SCHEDULED",
+          },
+        }),
+        prisma.appointment.create({
+          data: {
+            clientId,
+            professionalId,
+            serviceId,
+            servicePrice: 60,
+            startAt: start2,
+            endAt: end2,
+            status: "SCHEDULED",
+          },
+        }),
+      ]);
+
+      const fulfilled = results.filter((r) => r.status === "fulfilled");
+      const rejected = results.filter(
+        (r): r is PromiseRejectedResult => r.status === "rejected",
+      );
+
+      expect(fulfilled).toHaveLength(1);
+      expect(rejected).toHaveLength(1);
+      expect(String(rejected[0].reason)).toMatch(
+        /prevent_double_booking|23P01/,
+      );
+    });
   });
 
   // ==========================================
