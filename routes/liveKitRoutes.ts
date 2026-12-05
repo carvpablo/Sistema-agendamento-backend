@@ -1,8 +1,13 @@
 import { Router } from "express";
-import { createLiveKitToken } from "../controllers/livekitController";
+import {
+  createLiveKitToken,
+  saveAgentSession,
+} from "../controllers/livekitController";
 
 const router = Router();
 
-router.post("/", createLiveKitToken);
+router.post("/token", createLiveKitToken);
+
+router.post("/sessions", saveAgentSession);
 
 export default router;

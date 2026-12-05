@@ -14,18 +14,19 @@ datasource db {
 }
 
 model Client {
-  id    String @id @default(uuid())
-  name  String
-  email String @unique
+  id       String @id @default(uuid())
+  name     String
+  email    String @unique
   password String
 
   appointments Appointment[]
+  session      AgentSession[]
 }
 
 model Professional {
-  id    String @id @default(uuid())
-  name  String
-  email String @unique
+  id       String @id @default(uuid())
+  name     String
+  email    String @unique
   password String
 
   availability         Availability[]
@@ -74,9 +75,48 @@ model Appointment {
   endAt          DateTime
   status         Status   @default(SCHEDULED)
 
-  client       Client       @relation(fields: [clientId], references: [id])
-  professional Professional @relation(fields: [professionalId], references: [id])
-  service      Service      @relation(fields: [serviceId], references: [id])
+  client       Client        @relation(fields: [clientId], references: [id])
+  professional Professional  @relation(fields: [professionalId], references: [id])
+  service      Service       @relation(fields: [serviceId], references: [id])
+  session      AgentSession?
+}
+
+model AgentSession {
+  id               String       @id @default(uuid())
+  roomName         String       @unique
+  clientId         String
+  appointmentId    String?      @unique
+  startedAt        DateTime     @default(now())
+  endedAt          DateTime?
+  durationSeconds  Int?
+  transcripts      Transcript[]
+  llmInputTokens   Int          @default(0)
+  llmOutputTokens  Int          @default(0)
+  ttsCharacters    Int          @default(0)
+  sttAudioSeconds  Float        @default(0)
+  estimatedCostUsd Decimal      @default(0) @db.Decimal(10, 6)
+
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+  client      Client       @relation(fields: [clientId], references: [id])
+
+  @@index([clientId, startedAt])
+}
+
+model Transcript {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  role      Role
+  content   String
+  sessionId String
+
+  session AgentSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+}
+
+enum Role {
+  USER
+  ASSISTANT
 }
 
 enum Status {

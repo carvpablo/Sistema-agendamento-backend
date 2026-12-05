@@ -46,7 +46,7 @@ app.use("/appointments", validateToken, appointmentRoutes);
 
 app.use("/auth", authRoutes);
 
-app.use("/livekit/token", validateToken, liveKitRoutes);
+app.use("/livekit/", validateToken, liveKitRoutes);
 
 if (process.env.NODE_ENV !== "test") {
   app.listen(port, () => {
